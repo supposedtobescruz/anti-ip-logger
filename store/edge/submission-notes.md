@@ -1,11 +1,11 @@
 # Submission notes - Microsoft Edge Add-ons - Anti IP Logger
 
-Checklist and certification tester notes. The 1.6.0 package was submitted on 25 Nov 2026 and is in certification.
+Checklist and certification tester notes. The 1.6.1 package is submitted and in certification; history shows 1.6.0 was submitted on 25 Nov 2026.
 
 ## Checklist
 
 - [ ] `npm run verify:all` passes.
-- [ ] `npm run package` produces the upload package (`dist/anti-ip-logger-1.6.0-cws.zip`, 62 runtime files, SHA256 a217bc456f9299a34d3814dd504cb0aba7b9eb0388030d0baa5bfb396fb34b1e).
+- [ ] `npm run package` produces the upload package (`dist/anti-ip-logger-1.6.1-cws.zip`, 62 runtime files, SHA256 e827bfb926c610bf24b428b977b78b7be2d847a67ff1b46285ba35fb5c46ec9e).
 - [ ] Listing text taken from `store/edge/listing-en.md` (English) and `store/edge/listing-tr.md` (Turkish).
 - [ ] Privacy answers taken from `store/edge/privacy-answers.md`, including the privacy policy URL.
 - [ ] Assets per `store/edge/assets.md` (logo, screenshots EN/TR, promo tiles).

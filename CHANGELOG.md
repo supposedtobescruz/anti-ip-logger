@@ -6,7 +6,7 @@ Versions follow SemVer. The project starts at 1.0.0 and has no earlier history t
 Releases are tagged `v<version>` in git; the dates below are the tag dates.
 The extension has no telemetry. Settings, counters and the event log stay in `chrome.storage.local`. See PRIVACY.md.
 
-## [Unreleased]
+## [1.6.1] - 2026-12-04
 
 ### Fixed
 
