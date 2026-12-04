@@ -12,7 +12,7 @@ None. The extension has no accounts, no analytics, no telemetry, no crash report
 
 ## Network requests
 
-The extension makes network requests only to refresh the built-in domain list and to check for newer versions. List refresh requests go exclusively to the list source URLs published in the source tree (`data/sources.json`), over HTTPS, at most every six hours and when you press a refresh button. A daily version check fetches a single version string from a public gist (`https://gist.githubusercontent.com/supposedtobescruz/24839c62c646644124a1f0b76492c75f/raw/anti-ip-logger-version.json`) with no identifiers, no payload and no query data. No other network requests are made. There are no cookies and no fingerprinting.
+The extension makes network requests only to refresh the built-in domain list and to check for newer versions. List refresh requests go exclusively to the list source URLs published in the source tree (`data/sources.json`), over HTTPS, at most every six hours and when you press a refresh button. A version check on startup and on each six-hourly sync fetches a single version string from a public gist (`https://gist.githubusercontent.com/supposedtobescruz/24839c62c646644124a1f0b76492c75f/raw/anti-ip-logger-version.json`) with no identifiers, no payload and no query data. No other network requests are made. There are no cookies and no fingerprinting.
 
 ## What is stored, and where
 
@@ -28,7 +28,7 @@ If you change the WebRTC IP policy in the settings, that change is applied brows
 
 ## Permissions
 
-See `store/permission-justifications.md` for the exact text used for each permission declaration. In short: the extension needs storage for settings and counters, declarativeNetRequest to block requests without reading them, tabs and webNavigation to judge the active tab's navigation, alarms for list refresh, and an optional browser-wide WebRTC policy via the privacy API.
+See `store/permission-justifications.md` for the exact text used for each permission declaration. In short: the extension needs storage for settings and counters, declarativeNetRequest to block requests without reading them, tabs and webNavigation to judge the active tab's navigation, alarms for list refresh, and a required `privacy` permission for an optional browser-wide WebRTC policy.
 
 ## Your choices
 
@@ -52,4 +52,4 @@ Questions: open an issue in the project repository (`supposedtobescruz/anti-ip-l
 
 Son güncelleme: 2026-11-16. Kapsanan sürüm: 1.6.0.
 
-Anti IP Logger hiçbir kişisel veri toplamaz. Hesap, analitik, telemetri veya uzaktan kayıt yoktur. Uzantı yalnızca iki amaçla ağ isteği yapar: liste tazeleme (`data/sources.json`, HTTPS) ve resmi bir gist'e günlük sürüm kontrolü (kimlik bilgisi içermeyen tek satır sürüm metni); başka ağ isteği yapmaz. Ayarlar, sayaçlar ve en fazla 500 kayıtlık olay kaydı (alan adı + kısa açıklama, asla tam URL yok) `chrome.storage.local` içinde kalır. Engellenen bir gezinmenin tam URL'si (sorgu dizesi dahil) sekme durumu olarak `chrome.storage.session` içinde tutulur ve tarayıcı kapanınca silinir; engel sayfası bunu "Bu sekmede izin ver ve aç" için kullanır. WebRTC politikasını değiştirirseniz bu değişiklik uzantı kaldırıldıktan sonra da yerinde kalabilir; önce "Tarayıcı varsayılanı"nı seçin, sonra kaldırın. Dilediğinizde panelden (Ayarlar → Veri) olay kaydını temizleyebilir, yedek alıp her şeyi sıfırlayabilirsiniz.
+Anti IP Logger hiçbir kişisel veri toplamaz. Hesap, analitik, telemetri veya uzaktan kayıt yoktur. Uzantı yalnızca iki amaçla ağ isteği yapar: liste tazeleme (`data/sources.json`, HTTPS) ve resmi bir gist'e başlangıçta ve her 6 saatlik eşitlemede yapılan sürüm kontrolü (kimlik bilgisi içermeyen tek satır sürüm metni); başka ağ isteği yapmaz. Ayarlar, sayaçlar ve en fazla 500 kayıtlık olay kaydı (alan adı + kısa açıklama, asla tam URL yok) `chrome.storage.local` içinde kalır. Engellenen bir gezinmenin tam URL'si (sorgu dizesi dahil) sekme durumu olarak `chrome.storage.session` içinde tutulur ve tarayıcı kapanınca silinir; engel sayfası bunu "Bu sekmede izin ver ve aç" için kullanır. WebRTC politikasını değiştirirseniz bu değişiklik uzantı kaldırıldıktan sonra da yerinde kalabilir; önce "Tarayıcı varsayılanı"nı seçin, sonra kaldırın. Dilediğinizde panelden (Ayarlar → Veri) olay kaydını temizleyebilir, yedek alıp her şeyi sıfırlayabilirsiniz.

@@ -10,6 +10,7 @@ const CURRENT_PRIVILEGED_TYPES = [
   "getEvents",
   "checkUrl",
   "getBlockedTarget",
+  "reportBlock",
   "clearEvents",
   "setSetting",
   "pauseProtection",
@@ -43,7 +44,6 @@ test("requiresPrivilege is false for unprivileged message types", () => {
   assert.equal(requiresPrivilege("getTabAllow"), false);
   assert.equal(requiresPrivilege("blockSite"), false);
   assert.equal(requiresPrivilege("addCustomDomain"), false);
-  assert.equal(requiresPrivilege("reportBlock"), false);
 });
 
 test("requiresPrivilege is false for unknown and non-string types", () => {
@@ -51,6 +51,15 @@ test("requiresPrivilege is false for unknown and non-string types", () => {
   assert.equal(requiresPrivilege("getstate"), false);
   assert.equal(requiresPrivilege(undefined), false);
   assert.equal(requiresPrivilege(null), false);
+});
+
+test("reportBlock is privileged and accepts a blocked extension page sender", () => {
+  const base = "chrome-extension://abc123def456/";
+  assert.equal(requiresPrivilege("reportBlock"), true);
+  assert.equal(isExtensionPageSender("chrome-extension://abc123def456/blocked/blocked.html", base), true);
+  assert.equal(isExtensionPageSender("chrome-extension://abc123def456/blocked/blocked.html#x", base), true);
+  assert.equal(isExtensionPageSender("https://evil.example.com/blocked/blocked.html", base), false);
+  assert.equal(isExtensionPageSender("chrome-extension://zzz999zzz999/blocked/blocked.html", base), false);
 });
 
 test("isExtensionPageSender accepts extension pages under the runtime base URL", () => {

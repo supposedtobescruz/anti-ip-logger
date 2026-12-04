@@ -108,12 +108,12 @@ npm run verify          # manifest, files, rules, data and em dash checks
 npm run verify:ui       # accessibility, contrast and interface checks
 npm run verify:browser  # load the extension in the first detected Chromium browser
 npm run verify:browsers # run the same suite in every detected Chromium browser
-npm run verify:all      # check + test + verify + verify:ui
+npm run verify:all      # check + test + verify + verify:ui + check:i18n
 ```
 
 `verify:browser` writes screenshots and `report.json` into `verify-output/`. It detects Chrome, Edge, Brave, Opera, Opera GX, Vivaldi, Yandex Browser and Chromium on Windows, macOS and Linux; pick one with `--browser <id|name|path>` or `BROWSER_PATH`, and list what it finds with `--list`. `verify:browsers` runs the suite per browser, writes each run to `verify-output/<browser>/` and a summary matrix to `verify-output/browsers.json`.
 
-Continuous integration (`.github/workflows/verify.yml`) runs `verify:all`, `verify:package` and the browser suite on every push and pull request. The workflow downloads Chrome for Testing stable and runs `verify-browser.mjs --browser <path> --no-sandbox` under xvfb, so the browser under test is the current Chrome build instead of whatever the runner image ships. Branded Chrome ignores `--load-extension` since Chrome 137, so the automation uses the Chrome for Testing build of the same stable version.
+Continuous integration (`.github/workflows/verify.yml`) runs `verify:all`, `verify:package` and the browser suite on every push and pull request. The workflow downloads Chrome for Testing stable and runs `xvfb-run -a node tools/verify-browser.mjs --browser "$CHROME_PATH"`, so the browser under test is the current Chrome build instead of whatever the runner image ships. `--no-sandbox` is applied internally by the suite. Branded Chrome ignores `--load-extension` since Chrome 137, so the automation uses the Chrome for Testing build of the same stable version.
 
 ### Architecture
 
@@ -141,7 +141,7 @@ Rule priority ladder: tab allow 110 > allowlist 100 > custom block 50 > blocked 
 
 - Settings, counters and the event log live in `chrome.storage.local` only.
 - Tab state lives in `chrome.storage.session` and is wiped when the browser closes.
-- No network requests are made except list updates (which go directly to the defined sources) and a daily version check against a public gist that returns a single version string. No intermediary server.
+- No network requests are made except list updates (which go directly to the defined sources) and a version check on startup and on each six-hourly sync against a public gist that returns a single version string. No intermediary server.
 - The event log keeps at most 500 entries: host and a short detail, never full URLs or personal data.
 
 ## Known limits
@@ -158,7 +158,7 @@ Rule priority ladder: tab allow 110 > allowlist 100 > custom block 50 > blocked 
 - Known ad, analytics, consent and social embed domains are treated as noise by the hidden iframe and pixel scan. They produce no findings. The list lives in `content/guard.js` and is extensible.
 - The banner can be hidden or removed by the page via CSS or JavaScript. The blocklist is not affected; the panel and popup still show the truth.
 - The content script runs in the MAIN world, so page JavaScript can forge the signal channel. The blocklist (DNR) path is not affected; the banner and event log are.
-- `host_permissions` covers `http://*/*` and `https://*/*`, the same scope as the content scripts. `webNavigation` exposes the URL of the navigation being judged. The extension makes no network requests beyond the defined list sources and the daily version check.
+- `host_permissions` covers `http://*/*` and `https://*/*`, the same scope as the content scripts. `webNavigation` exposes the URL of the navigation being judged. The extension makes no network requests beyond the defined list sources and a version check on startup and on each six-hourly sync.
 - The interface language applies to extension pages when they open, while the dashboard updates immediately.
 - A pause stops new blocks and in-page warnings for its duration. Pages that are already open resume signal checks within about a minute after the pause ends, and existing dynamic and static rules return at the same time. Pausing does not change the WebRTC policy.
 - Signals are collected in the top-level document only. A subframe's own WebRTC, form or request activity is not inspected, so a forged iframe cannot steer the banner or create a rule for the page it sits in. Network blocking still applies in every frame.

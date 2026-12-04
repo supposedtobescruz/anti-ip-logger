@@ -14,7 +14,7 @@ Everything needed for an Opera Add-ons submission. The kit is prepared but not s
 ## Requirements checklist (Opera Add-ons)
 
 - [x] Manifest V3, single purpose declared in listing.
-- [x] No remote code execution; the only network requests go to the list sources and a daily version check.
+- [x] No remote code execution; the only network requests go to the list sources and a version check on startup and on each six-hourly sync.
 - [x] Privacy policy ready and served at https://supposedtobescruz.github.io/anti-ip-logger/privacy.html
 - [x] Permission rationale ready (`submission-notes.md`).
 - [x] Screenshots 612x408, non-interlaced, under the 800x600 maximum. Only the popup shot is composited on a white canvas; the other five are full-bleed UI captures at native aspect with no device frame.

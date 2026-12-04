@@ -98,6 +98,7 @@ export function toast(message, kind = "ok") {
 export function setBusy(button, busy, label) {
   if (!button) return;
   button.disabled = busy;
+  button.setAttribute("aria-busy", busy ? "true" : "false");
   if (busy) {
     button.dataset.idleLabel = button.textContent;
     button.textContent = label || t("commonWorking");

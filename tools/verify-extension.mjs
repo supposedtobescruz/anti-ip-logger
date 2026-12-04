@@ -30,7 +30,9 @@ async function listFiles(dir, extension) {
 }
 
 const manifest = await readJson(join(ROOT, "manifest.json"));
+const packageJson = await readJson(join(ROOT, "package.json"));
 
+check("package.json version matches manifest", packageJson.version === manifest.version, `${packageJson.version} / ${manifest.version}`);
 check("manifest_version 3", manifest.manifest_version === 3);
 check("name and version defined", typeof manifest.name === "string" && /^\d+\.\d+\.\d+$/.test(manifest.version));
 check("service worker is a module", manifest.background && manifest.background.type === "module");
