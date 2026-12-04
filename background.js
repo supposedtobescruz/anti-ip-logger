@@ -44,6 +44,7 @@ import {
   getTabAllow,
   getTabState,
   pruneSession,
+  redactUrls,
   resetAll,
   setPendingNav,
   setRemoteCache,
@@ -201,38 +202,63 @@ function signatureFor() {
   });
 }
 
+async function appendEventSafe(event) {
+  try {
+    await appendEvent(event);
+  } catch (error) {
+    // Logging a WebRTC failure must never itself reject.
+    console.error("[anti-ip-logger] event log failed", error instanceof Error ? error.message : String(error));
+  }
+}
+
+async function logWebrtcError(error) {
+  const text = error instanceof Error ? error.message : String(error);
+  console.error("[anti-ip-logger] webrtc:", text);
+  await appendEventSafe({ type: "error", host: "", detail: t("errorWebrtcNotApplied") });
+}
+
 async function applyWebRtcSetting() {
-  const policy = state.settings.webrtcPolicy;
-  const data = await chrome.storage.local.get(WEBRTC_MARKER_KEY);
-  const last = typeof data[WEBRTC_MARKER_KEY] === "string" ? data[WEBRTC_MARKER_KEY] : "";
+  try {
+    const policy = state.settings.webrtcPolicy;
+    const data = await chrome.storage.local.get(WEBRTC_MARKER_KEY);
+    const last = typeof data[WEBRTC_MARKER_KEY] === "string" ? data[WEBRTC_MARKER_KEY] : "";
 
-  const current = await readWebRtcPolicy();
-  if (!current.ok) {
-    if (policy !== "default" && state.webrtcErrorFor !== policy) {
-      state.webrtcErrorFor = policy;
-      await appendEvent({ type: "error", host: "", detail: t("errorWebrtcNotApplied") });
+    const current = await readWebRtcPolicy();
+    if (!current.ok) {
+      if (policy !== "default" && state.webrtcErrorFor !== policy) {
+        state.webrtcErrorFor = policy;
+        await appendEventSafe({ type: "error", host: "", detail: t("errorWebrtcNotApplied") });
+      }
+      return { ok: false };
     }
-    return;
-  }
 
-  const action = chooseWebRtcAction({ policy, last, currentValue: current.value });
-  if (action === "skip") return;
+    const action = chooseWebRtcAction({ policy, last, currentValue: current.value });
+    if (action === "skip") return { ok: true };
 
-  if (action === "clear") {
-    const result = await applyWebRtcPolicy("default");
-    if (result.ok) await chrome.storage.local.set({ [WEBRTC_MARKER_KEY]: "default" });
-    return;
-  }
+    if (action === "clear") {
+      const result = await applyWebRtcPolicy("default");
+      if (result.ok) {
+        await chrome.storage.local.set({ [WEBRTC_MARKER_KEY]: "default" });
+        return { ok: true };
+      }
+      return { ok: false };
+    }
 
-  const result = await applyWebRtcPolicy(policy);
-  if (result.ok) {
-    await chrome.storage.local.set({ [WEBRTC_MARKER_KEY]: policy });
-    state.webrtcErrorFor = "";
-    return;
-  }
-  if (state.webrtcErrorFor !== policy) {
-    state.webrtcErrorFor = policy;
-    await appendEvent({ type: "error", host: "", detail: t("errorWebrtcNotApplied") });
+    const result = await applyWebRtcPolicy(policy);
+    if (result.ok) {
+      await chrome.storage.local.set({ [WEBRTC_MARKER_KEY]: policy });
+      state.webrtcErrorFor = "";
+      return { ok: true };
+    }
+    if (state.webrtcErrorFor !== policy) {
+      state.webrtcErrorFor = policy;
+      await appendEventSafe({ type: "error", host: "", detail: t("errorWebrtcNotApplied") });
+    }
+    return { ok: false };
+  } catch (error) {
+    // WebRTC failures must never reject applyState or setSetting.
+    await logWebrtcError(error);
+    return { ok: false };
   }
 }
 
@@ -246,6 +272,8 @@ async function applyState(force = false) {
   // rules. Budget dynamic rules around them so dynamic + session stay under
   // the combined cap.
   const tabRules = active ? buildTabAllowRules(state.tabAllows) : [];
+  // Remove stale session rules before the dynamic budget is computed.
+  await applySessionRules(active ? tabRules : []);
   const detailed = active
     ? buildDynamicRuleSetDetailed(
         {
@@ -277,12 +305,19 @@ async function applyState(force = false) {
       });
     }
   }
-  await applySessionRules(active ? tabRules : []);
-  await applyWebRtcSetting();
+  // WebRTC failures are handled inside applyWebRtcSetting; they must not
+  // reject applyState or block the signature commit below.
+  let webrtcOk = true;
+  try {
+    const webrtcResult = await applyWebRtcSetting();
+    webrtcOk = webrtcResult.ok;
+  } catch {
+    webrtcOk = false;
+  }
   state.dnr = await dnrStatus();
   state.appliedSignature = signature;
   await chrome.storage.session.set({ [APPLIED_SIGNATURE_KEY]: signature });
-  return { ...applied, ...state.dnr };
+  return { ...applied, ...state.dnr, webrtcOk };
 }
 
 async function ensureInit(force = false) {
@@ -785,10 +820,12 @@ async function reportBlock(message, sender) {
     return { ok: true, ignored: true };
   }
   const pending = await getPendingNav(tabId);
-  const target = message.url || (pending && pending.url) || "";
+  // Keep the message.url || pending fallback, but scrub full URLs for storage.
+  const rawTarget = message.url || (pending && pending.url) || "";
+  const target = typeof rawTarget === "string" ? rawTarget : "";
   const host = normalizeHost(target) || normalizeHost(message.host) || "";
   const current = (await getTabState(tabId)) || emptyPageState(tabId, host, target);
-  const blockKey = target || host || "unknown";
+  const blockKey = redactUrls(target) || host || "unknown";
   if (current.blockedLoggedFor === blockKey) {
     return { ok: true, duplicate: true, target, host };
   }
@@ -797,10 +834,12 @@ async function reportBlock(message, sender) {
   current.blockedLoggedFor = blockKey;
   current.updatedAt = Date.now();
   await setTabState(tabId, current);
+  // Sanitize message.reason; appendEvent scrubs any full URL. Never store raw.
+  const reason = typeof message.reason === "string" && message.reason ? message.reason : t("eventNavBlocked");
   await appendEvent({
     type: "blocked",
     host,
-    detail: message.reason || t("eventNavBlocked"),
+    detail: reason,
     tabId,
   });
   setActionBadge(tabId, "1");
@@ -928,12 +967,29 @@ async function setSetting(key, value) {
   if (key === "enabled") patch.pauseUntil = 0;
   state.settings = await updateSettings(patch);
   if (key === "enabled") await chrome.alarms.clear(PAUSE_ALARM);
-  if (key === "webrtcPolicy" && value !== "default") {
-    await applyState(true);
-    const marker = await chrome.storage.local.get(WEBRTC_MARKER_KEY);
-    if (marker[WEBRTC_MARKER_KEY] !== value) {
+  if (key === "webrtcPolicy") {
+    let webrtcFailed = false;
+    let failure = null;
+    try {
+      // A WebRTC failure must not reject setSetting; applyState is safe.
+      const result = await applyState(true);
+      if (!result.webrtcOk) webrtcFailed = true;
+      if (!webrtcFailed && value !== "default") {
+        const marker = await chrome.storage.local.get(WEBRTC_MARKER_KEY);
+        if (marker[WEBRTC_MARKER_KEY] !== value) webrtcFailed = true;
+      }
+    } catch (error) {
+      webrtcFailed = true;
+      failure = error;
+    }
+    if (webrtcFailed) {
       state.settings = await updateSettings({ webrtcPolicy: previous });
-      await applyState(true);
+      try {
+        await applyState(true);
+      } catch (error) {
+        await logWebrtcError(error);
+      }
+      await logWebrtcError(failure || new Error(t("errorWebrtcNotApplied")));
       return { ok: false, error: t("errorWebrtcNotApplied") };
     }
     return { ok: true, settings: publicSettings() };

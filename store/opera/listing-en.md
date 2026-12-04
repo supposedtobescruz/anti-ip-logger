@@ -52,7 +52,7 @@ Languages
 Privacy and permissions
 
 - Everything runs locally. Settings, counters and the event log (max 500 entries, domain + short text, never full URLs) live in your browser.
-- No data ever leaves your machine. The only network requests are the list refresh (HTTPS, fixed sources, at most every six hours and on demand) and a daily version check (a single version string from a public gist, no identifiers).
+- No data ever leaves your machine. The only network requests are the list refresh (HTTPS, fixed sources, at most every six hours and on demand) and a version check on startup and on each six-hourly sync (a single version string from a public gist, no identifiers).
 - See the privacy policy for details: https://supposedtobescruz.github.io/anti-ip-logger/privacy.html
 
 If the extension blocks something you need, you can allow it once for the tab, allow the site, or remove it from the list. All of this is managed from the panel.

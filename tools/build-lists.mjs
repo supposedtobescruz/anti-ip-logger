@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile as writeFileRaw, mkdir, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,10 +16,11 @@ if (!OFFLINE && ARGS.has("--allow-partial")) {
   process.stderr.write("--allow-partial is only valid with --offline. Refusing to run in online mode (it could overwrite the committed lists with a partial result).\n");
   process.exit(1);
 }
-const ALLOW_PARTIAL = OFFLINE;
+const ALLOW_PARTIAL = OFFLINE || ARGS.has("--allow-partial");
 const TIMEOUT_MS = 60_000;
 const MAX_BYTES = 12 * 1024 * 1024;
-const CATEGORY_RANK = { grabify: 0, iplogger: 1, other: 2, tracker: 3, threat: 4 };
+const TEXT_ENCODER = new TextEncoder();
+const CATEGORY_RANK = { grabify: 0, iplogger: 1, other: 2, tracker: 3, threat: 4, custom: Infinity };
 
 function log(message) {
   process.stdout.write(`${message}\n`);
@@ -39,8 +40,14 @@ async function writeJson(path, value) {
   }
   const current = existsSync(path) ? await readFile(path, "utf8") : null;
   if (current === text) return { changed: false, path };
-  await writeFile(path, text, "utf8");
+  await writeFile(path, text);
   return { changed: true, path };
+}
+
+async function writeFile(path, data) {
+  const temp = `${path}.${process.pid}.tmp`;
+  await writeFileRaw(temp, data, "utf8");
+  await rename(temp, path);
 }
 
 async function fetchText(source) {
@@ -53,17 +60,14 @@ async function fetchText(source) {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const text = await response.text();
-    if (text.length > (source.maxBytes || MAX_BYTES)) {
-      throw new Error(`response too large: ${text.length} bytes`);
+    const byteLength = TEXT_ENCODER.encode(text).length;
+    if (byteLength > (source.maxBytes || MAX_BYTES)) {
+      throw new Error(`response too large: ${byteLength} bytes`);
     }
     return text;
   } finally {
     clearTimeout(timer);
   }
-}
-
-function hostMatches(domain, parent) {
-  return domain === parent || domain.endsWith(`.${parent}`);
 }
 
 function removeExceptions(domains, exceptions) {
@@ -109,6 +113,9 @@ async function loadSourceEntries() {
       if (parsed.domains.length === 0 && text.trim().length > 0) {
         throw new Error("source parsed to zero domains");
       }
+      if (parsed.domains.length === 0) {
+        throw new Error("source parsed to zero domains");
+      }
       for (const domain of parsed.domains) {
         entries.push({
           domain,
@@ -146,16 +153,19 @@ function validateHosts(items, label) {
 
 function validateCurated(curated) {
   if (!curated || !Array.isArray(curated.domains)) throw new Error("curated.json: domains array is missing");
+  const seen = new Set();
   for (const item of curated.domains) {
     if (!item || typeof item !== "object") throw new Error("curated.json: entry must be an object");
     const normalized = normalizeHost(item.domain);
     if (!normalized) throw new Error(`curated.json: invalid host "${item.domain}"`);
-    if (!(item.category in CATEGORY_RANK) && item.category !== "custom") {
+    if (!Object.hasOwn(CATEGORY_RANK, item.category)) {
       throw new Error(`curated.json: invalid category "${item.category}" for ${item.domain}`);
     }
     if (!["confirmed", "single"].includes(item.confidence)) {
       throw new Error(`curated.json: invalid confidence "${item.confidence}" for ${item.domain}`);
     }
+    if (seen.has(normalized)) throw new Error(`curated.json: duplicate domain "${normalized}"`);
+    seen.add(normalized);
     item.domain = normalized;
   }
 }
@@ -179,11 +189,13 @@ function mergeEntries(rawEntries, curated, exceptions) {
     }
   }
 
+  const curatedSingle = new Set();
   for (const item of curated.domains) {
     const existing = byDomain.get(item.domain);
+    if (item.confidence === "single") curatedSingle.add(item.domain);
     if (existing) {
-      existing.sources.push("curated");
-      existing.confidence = item.confidence === "confirmed" ? "confirmed" : existing.confidence;
+      if (!existing.sources.includes("curated")) existing.sources.push("curated");
+      if (item.confidence === "confirmed") existing.confidence = "confirmed";
       if (CATEGORY_RANK[item.category] < CATEGORY_RANK[existing.category]) {
         existing.category = item.category;
       }
@@ -198,11 +210,9 @@ function mergeEntries(rawEntries, curated, exceptions) {
   }
 
   for (const entry of byDomain.values()) {
-    if (entry.sources.length >= 2 || entry.sources.includes("curated") && entry.confidence === "confirmed") {
-      entry.confidence = "confirmed";
-    } else {
-      entry.confidence = "single";
-    }
+    const confirmed = !curatedSingle.has(entry.domain)
+      && (entry.sources.length >= 2 || entry.sources.includes("curated") && entry.confidence === "confirmed");
+    entry.confidence = confirmed ? "confirmed" : "single";
   }
 
   const domains = dedupeSubdomains([...byDomain.keys()]);
@@ -283,6 +293,17 @@ async function main() {
     if (missing.length > 0) {
       process.stderr.write(`Committed core list is stale relative to curated.json. Missing curated domains: ${missing.join(", ")}\n`);
       process.exitCode = 1;
+    }
+  }
+
+  if (!ALLOW_PARTIAL) {
+    const committedPath = join(DATA, "core-domains.json");
+    if (existsSync(committedPath)) {
+      const committed = await readJson(committedPath);
+      const committedCount = Array.isArray(committed.domains) ? committed.domains.length : 0;
+      if (domains.length < committedCount) {
+        throw new Error(`Refusing to shrink core list: ${committedCount} -> ${domains.length}. Use --allow-partial to override.`);
+      }
     }
   }
 

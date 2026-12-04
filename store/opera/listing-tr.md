@@ -52,7 +52,7 @@ Diller
 Gizlilik ve izinler
 
 - Her şey yerel çalışır. Ayarlar, sayaçlar ve olay kaydı (en fazla 500 kayıt; alan adı + kısa metin, asla tam URL yok) tarayıcınızda kalır.
-- Kişisel verileriniz makinenizden asla çıkmaz. Ağ istekleri yalnızca liste yenilemesi (HTTPS, sabit kaynaklar, en fazla 6 saatte bir ve isteğe bağlı) ve günlük sürüm kontrolüdür (public gist'ten tek satırlık sürüm metni, tanımlayıcı yok).
+- Kişisel verileriniz makinenizden asla çıkmaz. Ağ istekleri yalnızca liste yenilemesi (HTTPS, sabit kaynaklar, en fazla 6 saatte bir ve isteğe bağlı) ve başlangıçta ve her 6 saatlik eşitlemede yapılan sürüm kontrolüdür (public gist'ten tek satırlık sürüm metni, tanımlayıcı yok).
 - Ayrıntılar için gizlilik politikasına bakın: https://supposedtobescruz.github.io/anti-ip-logger/privacy.html
 
 Uzantı ihtiyacınız olan bir şeyi engellerse, o sekme için bir kez izin verebilir, siteye izin listesine ekleyebilir veya engel listesinden çıkarabilirsiniz. Bunların tümü panelden yönetilir.

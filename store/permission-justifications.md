@@ -12,7 +12,7 @@ The optional wide blocklist ("threat list", off by default) requires storing ten
 Used to block connections to known IP logger and link grabber domains without reading the request contents. Blocking happens on the browser's network stack; the extension never sees headers, bodies or cookies of blocked or allowed requests.
 
 ## `alarms`
-Schedules the twice-daily automatic refresh of the built-in domain list and the hourly cleanup of tab state. No alarm is used for tracking or communication.
+Schedules a six-hourly automatic refresh of the built-in domain list (SYNC_ALARM_MINUTES=360, plus on demand), an hourly cleanup of tab state (CLEANUP_ALARM_MINUTES=60), a pause-end alarm that restores protection when a temporary pause expires, and a version check on startup and on each six-hourly sync. No alarm is used for tracking or communication.
 
 ## `tabs`
 Used to identify the active tab when judging navigations, to apply per-tab temporary allow rules (allow once in this tab), and to clean up session storage when tabs close. The extension does not read page contents, history or other tabs.
@@ -21,7 +21,7 @@ Used to identify the active tab when judging navigations, to apply per-tab tempo
 Used to observe top-level navigation starts in every tab, so the extension can apply and clear per-tab allow rules and evaluate whether a destination is on the blocklist before the request proceeds. On blocked navigations it also drives the block page. The extension does not build a browsing history; the pending URL is kept only in `chrome.storage.session` until the browser closes or the navigation ends, and the event log never stores URLs.
 
 ## `privacy`
-Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
+The `privacy` permission is required. Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects; the WebRTC policy setting is optional (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
 
 ## Host permissions: `http://*/*` and `https://*/*`
 Content scripts match only these two schemes; the extension evaluates IP-harvesting behavior on the pages the user visits so it can show in-page warnings. This scope is the same as content scripts and excludes `file://`, `chrome-extension://` and every other scheme.

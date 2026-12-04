@@ -108,12 +108,12 @@ npm run verify          # manifest, dosya, kural, veri ve em dash kontrolleri
 npm run verify:ui       # erişilebilirlik, kontrast ve arayüz kontrolleri
 npm run verify:browser  # algılanan ilk Chromium tarayıcıda yükle
 npm run verify:browsers # aynı kontrol setini algılanan her Chromium tarayıcıda çalıştır
-npm run verify:all      # check + test + verify + verify:ui
+npm run verify:all      # check + test + verify + verify:ui + check:i18n
 ```
 
 `verify:browser`, ekran görüntülerini ve `report.json` dosyasını `verify-output/` klasörüne yazar. Windows, macOS ve Linux üzerinde Chrome, Edge, Brave, Opera, Opera GX, Vivaldi, Yandex Browser ve Chromium algılar; `--browser <kimlik|ad|yol>` veya `BROWSER_PATH` ile birini seçin, `--list` ile bulunanları listeleyin. `verify:browsers` kontrol setini her tarayıcı için çalıştırır, her çalışmayı `verify-output/<tarayıcı>/` altına ve özet matrisi `verify-output/browsers.json` dosyasına yazar.
 
-Sürekli entegrasyon (`.github/workflows/verify.yml`) her push ve pull request'te `verify:all`, `verify:package` ve tarayıcı setini çalıştırır. İş akışı Chrome for Testing stable indirir ve `verify-browser.mjs --browser <yol> --no-sandbox` komutunu xvfb altında çalıştırır; böylece test edilen tarayıcı, runner imajının varsayılanı yerine güncel Chrome olur. Markalı Chrome, Chrome 137'den beri `--load-extension` bayrağını yok saydığı için otomasyon aynı stable sürümün Chrome for Testing derlemesini kullanır.
+Sürekli entegrasyon (`.github/workflows/verify.yml`) her push ve pull request'te `verify:all`, `verify:package` ve tarayıcı setini çalıştırır. İş akışı Chrome for Testing stable indirir ve `xvfb-run -a node tools/verify-browser.mjs --browser "$CHROME_PATH"` komutunu çalıştırır; böylece test edilen tarayıcı, runner imajının varsayılanı yerine güncel Chrome olur. `--no-sandbox` tarayıcı seti tarafından içsel olarak uygulanır. Markalı Chrome, Chrome 137'den beri `--load-extension` bayrağını yok saydığı için otomasyon aynı stable sürümün Chrome for Testing derlemesini kullanır.
 
 ## Mimari
 
@@ -141,7 +141,7 @@ Kural öncelik merdiveni: sekme izni 110 > izin listesi 100 > özel engel 50 > e
 
 - Ayarlar, sayaçlar ve olay kaydı yalnızca `chrome.storage.local` içinde yaşar.
 - Sekme durumu `chrome.storage.session` içinde yaşar ve tarayıcı kapandığında silinir.
-- Liste güncellemeleri dışında ağ isteği yapılmaz; güncellemeler doğrudan tanımlı kaynaklara gider. Buna ek olarak günlük bir sürüm kontrolü public gist'e gider ve tek satırlık sürüm metni döner. Aracı sunucu yoktur.
+- Liste güncellemeleri dışında ağ isteği yapılmaz; güncellemeler doğrudan tanımlı kaynaklara gider. Buna ek olarak başlangıçta ve her 6 saatlik eşitlemede yapılan sürüm kontrolü public gist'e gider ve tek satırlık sürüm metni döner. Aracı sunucu yoktur.
 - Olay kaydı en fazla 500 kayıt tutar: alan adı ve kısa bir açıklama; asla tam URL veya kişisel veri değil.
 
 ## Bilinen sınırlar
@@ -158,7 +158,7 @@ Kural öncelik merdiveni: sekme izni 110 > izin listesi 100 > özel engel 50 > e
 - Bilinen reklam, analitik, rıza (consent) yönetimi ve sosyal yerleştirme alan adları gizli iframe ve piksel taraması tarafından gürültü olarak kabul edilir. Bunlar bulgu üretmez. Liste `content/guard.js` içindedir ve genişletilebilir.
 - Banner, sayfa tarafından CSS veya JavaScript ile gizlenebilir veya kaldırılabilir. Engel listesi bundan etkilenmez; panel ve açılır pencere gerçeği göstermeye devam eder.
 - İçerik betiği MAIN world'de çalışır, bu yüzden sayfa JavaScript'i sinyal kanalını taklit edebilir. Engel listesi (DNR) yolu bundan etkilenmez; banner ve olay kaydı etkilenir.
-- `host_permissions`, içerik betikleriyle aynı kapsam olan `http://*/*` ve `https://*/*` değerlerini kapsar. `webNavigation`, değerlendirilen gezinmenin URL'sini açığa çıkarmak için kullanılır. Uzantı, tanımlı liste kaynakları ve günlük sürüm kontrolü dışında ağ isteği yapmaz.
+- `host_permissions`, içerik betikleriyle aynı kapsam olan `http://*/*` ve `https://*/*` değerlerini kapsar. `webNavigation`, değerlendirilen gezinmenin URL'sini açığa çıkarmak için kullanılır. Uzantı, tanımlı liste kaynakları ve başlangıçta ve her 6 saatlik eşitlemede yapılan sürüm kontrolü dışında ağ isteği yapmaz.
 - Arayüz dili, uzantı sayfalarında sayfa açıldığında uygulanır; panel ise dilini anında günceller.
 - Duraklatma, süresi boyunca yeni engellemeleri ve sayfa içi uyarıları durdurur. Zaten açık sayfalar duraklama bittikten sonra yaklaşık bir dakika içinde sinyal kontrolüne döner, mevcut dinamik ve statik kurallar aynı anda geri gelir. Duraklatma WebRTC politikasını değiştirmez.
 - Sinyaller yalnızca üst düzey belgede toplanır. Alt çerçevenin kendi WebRTC, form veya istek etkinliği incelenmez; böylece sahte bir iframe uyarı şeridini yönlendiremez veya içinde bulunduğu sayfa için kural oluşturamaz. Ağ engelleme her çerçevede geçerlidir.

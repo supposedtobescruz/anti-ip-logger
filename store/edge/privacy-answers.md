@@ -24,7 +24,7 @@ Used to block connections to known IP logger and link grabber domains without re
 
 ### alarms
 
-Schedules the twice-daily automatic refresh of the built-in domain list and the hourly cleanup of tab state. No alarm is used for tracking or communication.
+Schedules a six-hourly automatic refresh of the built-in domain list (SYNC_ALARM_MINUTES=360, plus on demand), an hourly cleanup of tab state (CLEANUP_ALARM_MINUTES=60), a pause-end alarm that restores protection when a temporary pause expires, and a version check on startup and on each six-hourly sync. No alarm is used for tracking or communication.
 
 ### tabs
 
@@ -36,7 +36,7 @@ Used to observe when the active tab begins navigating to a URL so the extension 
 
 ### privacy
 
-Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
+The `privacy` permission is required. Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects; the WebRTC policy setting is optional (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
 
 ### Host permissions: `http://*/*` and `https://*/*`
 
@@ -44,7 +44,7 @@ Content scripts match only these two schemes; the extension evaluates IP-harvest
 
 ## Remote code
 
-No. The extension executes no remote code. All JavaScript ships inside the package. The only network requests are the list refresh (HTTPS, to the list source URLs declared in the package, at most every six hours and on demand) and a daily version check (a single version string from a public gist, with no identifiers, no payload and no query data). No other requests are made. There is no remote configuration, no `eval` of fetched text and no dynamic script loading.
+No. The extension executes no remote code. All JavaScript ships inside the package. The only network requests are the list refresh (HTTPS, to the list source URLs declared in the package, at most every six hours and on demand) and a version check on startup and on each six-hourly sync (a single version string from a public gist, with no identifiers, no payload and no query data). No other requests are made. There is no remote configuration, no `eval` of fetched text and no dynamic script loading.
 
 ## Data usage
 

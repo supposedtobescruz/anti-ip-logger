@@ -30,20 +30,20 @@ Opera's dashboard has a single notes field rather than per-permission justificat
 
 - `declarativeNetRequest`: Used to block connections to known IP logger and link grabber domains without reading the request contents. Blocking happens on the browser's network stack; the extension never sees headers, bodies or cookies of blocked or allowed requests.
 
-- `alarms`: Schedules the automatic refresh of the built-in domain list at most every six hours (plus on demand) and the periodic cleanup of tab state. No alarm is used for tracking or communication.
+- `alarms`: Schedules a six-hourly automatic refresh of the built-in domain list (SYNC_ALARM_MINUTES=360, plus on demand), an hourly cleanup of tab state (CLEANUP_ALARM_MINUTES=60), a pause-end alarm that restores protection when a temporary pause expires, and a version check on startup and on each six-hourly sync. No alarm is used for tracking or communication.
 
 - `tabs`: Used to identify the active tab when judging navigations, to apply per-tab temporary allow rules (allow once in this tab), and to clean up session storage when tabs close. The extension does not read page contents, history or other tabs.
 
 - `webNavigation`: Used to observe top-level navigation starts in every tab, so the extension can apply and clear per-tab allow rules and evaluate whether a destination is on the blocklist before the request proceeds. On blocked navigations it also drives the block page. The extension does not build a browsing history; the pending URL is kept only in `chrome.storage.session` until the browser closes or the navigation ends, and the event log never stores URLs.
 
-- `privacy`: Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
+- `privacy`: The `privacy` permission is required. Used to apply an optional browser-wide WebRTC IP policy that the user explicitly selects; the WebRTC policy setting is optional (default: browser default, i.e. the policy is left untouched). The browser policy is never changed without the user's action, and the extension records what it changed so it can restore the default.
 
 - Host permissions `http://*/*` and `https://*/*`: Content scripts match only these two schemes; the extension evaluates IP-harvesting behavior on the pages the user visits so it can show in-page warnings. This scope is the same as content scripts and excludes `file://`, `chrome-extension://` and every other scheme. These are also required so declarativeNetRequest block rules apply to requests on the pages the user visits and webNavigation can judge the navigation before it proceeds. Note: an earlier build requested `<all_urls>`; it was narrowed deliberately.
 
 ## Reviewer notes
 
 - No account required. There is no sign-up, login, license key or API token. Every feature works immediately after install.
-- The extension makes no network request except the list refresh (HTTPS, fixed source URLs, at most every six hours and on demand from Settings) and a daily version check (a single version string from a public gist, no identifiers). There is no remote code, no remote configuration, no `eval` of fetched text and no dynamic script loading.
+- The extension makes no network request except the list refresh (HTTPS, fixed source URLs, at most every six hours and on demand from Settings) and a version check on startup and on each six-hourly sync (a single version string from a public gist, no identifiers). There is no remote code, no remote configuration, no `eval` of fetched text and no dynamic script loading.
 - All data is local. Settings, counters and the event log (max 500 entries, domain + short text, never full URLs) live in `chrome.storage.local`. Tab state lives in `chrome.storage.session`. Nothing is transmitted; the developer operates no server that receives user data.
 - The WebRTC IP policy setting is optional and off by default ("Browser default"). The browser-wide WebRTC policy is never changed until the user explicitly picks an option in Settings, and the extension restores the default only for the change it applied.
 - Broad host permissions (`http://*/*` and `https://*/*`) exist so declarativeNetRequest block rules apply to requests on the pages the user visits and so webNavigation can judge the active tab's navigation before the request proceeds. Content scripts match only these two schemes. There is no access to `file://`, `chrome-extension://` or any other scheme.

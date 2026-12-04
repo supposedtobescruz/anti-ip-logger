@@ -86,4 +86,12 @@ export function applyI18n(root = document) {
   for (const node of root.querySelectorAll("[data-i18n-alt]")) {
     node.setAttribute("alt", t(node.dataset.i18nAlt));
   }
+  const titleNode = document.querySelector("title");
+  if (titleNode) {
+    if (titleNode.hasAttribute("data-i18n-title")) {
+      document.title = t(titleNode.getAttribute("data-i18n-title") || "appName");
+    } else if (titleNode.getAttribute("data-i18n")) {
+      document.title = t(titleNode.getAttribute("data-i18n"));
+    }
+  }
 }

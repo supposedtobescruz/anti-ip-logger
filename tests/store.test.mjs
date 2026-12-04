@@ -39,6 +39,7 @@ globalThis.chrome = {
 };
 
 const {
+  redactUrls,
   mergeSettings,
   getSettings,
   saveSettings,
@@ -142,6 +143,32 @@ test("customBlocks normalization dedupes, drops invalid entries, sorts and caps"
   const huge = Array.from({ length: MAX_LIST_ENTRIES + 10 }, (_, index) => `c${String(index).padStart(5, "0")}.example.com`);
   const capped = await saveSettings({ customBlocks: huge });
   assert.equal(capped.customBlocks.length, MAX_LIST_ENTRIES);
+});
+
+test("redactUrls removes full URLs, schemes and www prefixes", () => {
+  assert.equal(redactUrls("see https://evil.example.com/tracker.js now"), "see now");
+  assert.equal(redactUrls("http://example.com/a?b=c"), "");
+  assert.equal(redactUrls("https://example.com"), "");
+  assert.equal(redactUrls("visit www.example.com today"), "visit today");
+  assert.equal(redactUrls("www.example.com/foo"), "");
+  assert.equal(redactUrls("no urls here"), "no urls here");
+  assert.equal(redactUrls(""), "");
+  assert.equal(redactUrls(null), "");
+  assert.equal(redactUrls(42), "");
+});
+
+test("appendEvent scrubs full URLs from detail and keeps host normalized", async () => {
+  const entry = await appendEvent({
+    type: "blocked",
+    host: "https://EVIL.example.com/path",
+    detail: "blocked https://evil.example.com/tracker.js from www.evil.example.com",
+    ts: 1000,
+  });
+  assert.ok(!/https?:\/\//.test(entry.detail), "no full URL in detail");
+  assert.ok(!entry.detail.includes("www."), "no www prefix in detail");
+  assert.ok(!entry.detail.includes("evil.example.com/tracker.js"), "no full URL path in detail");
+  assert.ok(!/https?:\/\//.test(entry.host), "no full URL in host");
+  assert.equal(entry.host, "evil.example.com");
 });
 
 test("appendEvent clamps host and detail lengths", async () => {
