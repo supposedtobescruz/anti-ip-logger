@@ -6,6 +6,23 @@ Versions follow SemVer. The project starts at 1.0.0 and has no earlier history t
 Releases are tagged `v<version>` in git; the dates below are the tag dates.
 The extension has no telemetry. Settings, counters and the event log stay in `chrome.storage.local`. See PRIVACY.md.
 
+## [Unreleased]
+
+### Fixed
+
+- WebRTC policy apply is robust. `applyWebRtcPolicy` no longer rejects when the browser throws or when the value after setting does not match, and `setSetting` always rolls back `webrtcPolicy`, restores the previous browser policy, logs the error and reports failure instead of rejecting.
+- Event log scrubbing. `appendEvent` removes full URLs from `detail`; `reportBlock` sanitizes `message.reason`, does not store a raw URL, and scrubs the `chrome.storage.session` key.
+- `reportBlock` is a privileged message; only extension pages can send it.
+- Blocking order. Session rules are cleared/updated before dynamic rules are computed, and the applied signature is committed last.
+- `npm run build` pipeline hardening. `--allow-partial` works, a source that yields zero domains counts as a failure, non-required sources cannot silently shrink core output, outputs are written atomically, `MAX_BYTES` counts bytes, `custom` category ordering is safe, a dead `hostMatches` helper was removed, duplicate curated domains are rejected, an explicit `confidence: single` is honored, and `curated` in `sources` is deduplicated.
+- `npm run verify` also checks `package.json` version equals `manifest.json` version, and `package.json` declares `license: MIT`.
+- UI accessibility. Error states use `role="alert"`, `setBusy` sets `aria-busy`, and `<title>` can be localized.
+
+### Corrected documentation
+
+- `alarms` is a six-hourly list refresh plus hourly cleanup plus pause-end and version check on startup/sync, not twice-daily. The version check is not daily; it runs on startup and on each six-hourly sync.
+- The documented CI command drops `--no-sandbox`; it is applied internally by the test suite. `verify:all` includes `check:i18n`. `privacy` permission is required; only the WebRTC policy is optional.
+
 ## [1.6.0] - 2026-11-16
 
 ### Added
